@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/modular/sortable.esm.js';
-import { createTable } from './table.js?v=6';
+import { createTable } from './table.js?v=7';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ENABLE_GOOGLE_LOGIN } from '../config.js?v=3';
 
 /* =========================================================
@@ -876,7 +876,7 @@ function openProfileModal() {
     <form id="prof" style="display:grid;gap:14px">
       <label class="field">שם (כך השותפים יראו אותך)<input class="input" name="full_name" value="${esc(S.me.full_name || '')}" required></label>
       <div class="muted" dir="ltr" style="text-align:right">${esc(S.me.email)}</div>
-      <div class="modal-foot"><span></span><button class="btn primary">שמירה</button></div>
+      <div class="modal-foot"><button type="button" class="btn danger sm" data-delete-account>מחיקת החשבון</button><button class="btn primary">שמירה</button></div>
     </form>`, 'sm');
   m.querySelector('[data-x]').onclick = closeModal;
   m.querySelector('[name=full_name]').focus();
@@ -887,6 +887,20 @@ function openProfileModal() {
     if (error) return fail(error);
     S.me.full_name = full_name;
     await loadProjects(); closeModal(); render();
+  });
+  m.querySelector('[data-delete-account]').addEventListener('click', async () => {
+    const word = prompt('מחיקת החשבון לא ניתנת לביטול.\n\n' +
+      '• פרויקטים שרק אתם חברים בהם יימחקו, עם כל המשימות.\n' +
+      '• פרויקטים משותפים יישארו אצל השותפים.\n' +
+      '• המייל, השם והתמונה שלכם יימחקו.\n\n' +
+      'כדי לאשר, הקלידו: מחיקה');
+    if ((word || '').trim() !== 'מחיקה') return;
+    const { error } = await sb.rpc('delete_my_account');
+    if (error) return fail(error);
+    await sb.auth.signOut().catch(() => {});
+    closeModal();
+    toast('החשבון נמחק');
+    setTimeout(() => location.reload(), 1200);   // start clean: no session, no live subscriptions
   });
 }
 

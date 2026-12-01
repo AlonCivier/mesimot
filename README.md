@@ -27,7 +27,7 @@ supabase/schema.sql   טבלאות, הרשאות (RLS), טריגרים ופונ�
 ## הקמה
 1. **Supabase**: פרויקט חדש → SQL Editor → להריץ את `supabase/schema.sql`
    (מי שהקים לפני הוספת הטבלה: להריץ גם את `supabase/migrations/002_custom_fields.sql`)
-   (מי שהקים לפני 1.12.2026: להריץ גם את `supabase/migrations/003_security_fixes.sql`)
+   (מי שהקים לפני 1.12.2026: להריץ גם את `supabase/migrations/003_security_fixes.sql` ואת `004_delete_account.sql`)
 2. **Authentication → URL Configuration**:
    - Site URL: `https://aloncivier.github.io/mesimot/`
    - Redirect URLs: `https://aloncivier.github.io/mesimot/**`

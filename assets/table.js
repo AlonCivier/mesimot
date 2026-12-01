@@ -16,6 +16,8 @@ export const FIELD_TYPES = [
 
 const STATUS_COLORS = { todo: '#94a3b8', in_progress: '#2563eb', waiting: '#d97706', done: '#16a34a' };
 const PRIORITY_COLORS = { urgent: '#dc2626', high: '#ea580c', medium: '#64748b', low: '#94a3b8' };
+// Colors come from the database: only accept #hex so they can't break out of the style attribute.
+const safeColor = c => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c)) ? c : '';
 
 const OPS = {
   text: [['contains', 'מכיל'], ['not_contains', 'לא מכיל'], ['empty', 'ריק'], ['not_empty', 'לא ריק']],
@@ -188,7 +190,8 @@ export function createTable(ctx) {
 
   function selectHtml(col, v, opts, cls = '') {
     const cur = opts.find(o => o.value === v);
-    const style = cur?.color ? `style="background:${cur.color};color:#fff;border-color:${cur.color}"` : '';
+    const color = safeColor(cur?.color);
+    const style = color ? `style="background:${color};color:#fff;border-color:${color}"` : '';
     return `<select class="cell-sel ${cls}" data-act="cell" data-key="${col.key}" ${style}>
       ${col.required ? '' : `<option value="">—</option>`}
       ${opts.map(o => `<option value="${esc(o.value)}" ${o.value === v ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
@@ -209,7 +212,7 @@ export function createTable(ctx) {
     if (col.readonly) {
       if (col.type === 'progress') return td(v ? `<div class="mini-prog"><div style="width:${(v.done / v.total) * 100}%"></div></div><span class="muted">${v.done}/${v.total}</span>` : '');
       if (col.type === 'date') return td(v ? `<span class="muted">${new Date(v + 'T00:00:00').toLocaleDateString('he-IL')}</span>` : '');
-      if (col.key === 'project_id') { const p = projectById(v); return td(p ? `<a class="chip proj" href="#/p/${p.id}"><span class="dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</a>` : ''); }
+      if (col.key === 'project_id') { const p = projectById(v); return td(p ? `<a class="chip proj" href="#/p/${p.id}"><span class="dot" style="background:${safeColor(p.color) || '#94a3b8'}"></span>${esc(p.name)}</a>` : ''); }
     }
     switch (col.type) {
       case 'select': return td(selectHtml(col, v, col.options || []));

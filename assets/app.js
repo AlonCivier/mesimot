@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/modular/sortable.esm.js';
-import { createTable } from './table.js?v=5';
+import { createTable } from './table.js?v=6';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ENABLE_GOOGLE_LOGIN } from '../config.js?v=3';
 
 /* =========================================================
@@ -58,6 +58,8 @@ const modalRoot = $('#modal-root');
 function load(k, d) { try { const v = localStorage.getItem('mesimot.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }
 function save(k, v) { try { localStorage.setItem('mesimot.' + k, JSON.stringify(v)); } catch {} }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+// Colors come from the database: only accept #hex so they can't inject CSS or markup.
+function safeColor(c, d = '#94a3b8') { return typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c) ? c : d; }
 
 function toast(msg, isErr = false) {
   const t = $('#toast');
@@ -245,7 +247,7 @@ function renderSidebar() {
     <a class="nav-item ${myOpen ? 'active' : ''}" href="#/my">✓ המשימות שלי</a>
     <div class="nav-label">פרויקטים <button class="icon-btn" data-act="new-project" title="פרויקט חדש">＋</button></div>
     ${S.projects.map(p => `<a class="nav-item ${S.route.id === p.id ? 'active' : ''}" href="#/p/${p.id}">
-        <span class="dot" style="background:${esc(p.color)}"></span>
+        <span class="dot" style="background:${safeColor(p.color)}"></span>
         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span>
         <span class="count">${(S.members[p.id] || []).length > 1 ? '👥' : ''}</span></a>`).join('')}
     ${S.projects.length ? '' : `<button class="nav-item" data-act="new-project" style="color:var(--muted)">＋ פרויקט ראשון</button>`}
@@ -300,7 +302,7 @@ function rowHtml(t) {
     <span class="t">${esc(t.title)}</span>
     ${t.status === 'waiting' ? '<span class="chip">ממתין</span>' : ''}
     ${due ? `<span class="chip ${due.cls}">📅 ${esc(due.label)}</span>` : ''}
-    ${p ? `<span class="chip proj"><span class="dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</span>` : ''}
+    ${p ? `<span class="chip proj"><span class="dot" style="background:${safeColor(p.color)}"></span>${esc(p.name)}</span>` : ''}
   </div>`;
 }
 
@@ -330,7 +332,7 @@ function renderProjectView() {
   const mode = getViewMode();
   const head = `<div class="topbar">
       <button class="icon-btn menu-btn" data-act="nav">☰</button>
-      <h2><span class="dot" style="background:${esc(p.color)}"></span><span>${esc(p.name)}</span></h2>
+      <h2><span class="dot" style="background:${safeColor(p.color)}"></span><span>${esc(p.name)}</span></h2>
       <button class="icon-btn" data-act="project-settings" title="הגדרות פרויקט">⋯</button>
       ${viewToggle([{ key: 'board', label: 'לוח' }, { key: 'table', label: 'טבלה' }])}
       <div class="spacer"></div>
@@ -662,7 +664,7 @@ async function openTaskModal(id) {
   const m = openModal(`
     <div class="modal-head">
       <label class="proj-pick" title="העברה לפרויקט אחר">
-        <span class="dot" style="background:${esc(project?.color || '#94a3b8')}"></span>
+        <span class="dot" style="background:${safeColor(project?.color)}"></span>
         <select name="__project" aria-label="פרויקט">
           ${S.projects.map(p => `<option value="${p.id}" ${p.id === t.project_id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
         </select>
@@ -833,7 +835,7 @@ async function openMembersModal(projectId) {
         ${owner && mm.user_id !== S.me.id ? `<button class="icon-btn" data-rm-member="${mm.user_id}" title="הסרה">✕</button>` : ''}
       </div>`).join('')}
       ${(invites || []).map(i => `<div class="member-row">${avatar(null)}
-        <div class="info"><div dir="ltr" style="text-align:right">${esc(i.email)}</div><div class="e">ממתין לכניסה ראשונה</div></div>
+        <div class="info"><div dir="ltr" style="text-align:right">${esc(i.email)}</div><div class="e">ממתין שייכנס לאפליקציה</div></div>
         ${owner ? `<button class="icon-btn" data-rm-invite="${i.id}" title="ביטול הזמנה">✕</button>` : ''}
       </div>`).join('')}
     </div>
@@ -844,10 +846,10 @@ async function openMembersModal(projectId) {
   m.querySelector('#inv')?.addEventListener('submit', async e => {
     e.preventDefault();
     const email = e.target.email.value.trim();
-    const { data, error } = await sb.rpc('invite_member', { p_project: projectId, p_email: email });
+    const { error } = await sb.rpc('invite_member', { p_project: projectId, p_email: email });
     if (error) return fail(error);
     await loadProjects();
-    toast(data === 'added' ? 'נוסף לפרויקט ✓' : 'ההזמנה נשמרה – שלחו לו את הקישור');
+    toast('ההזמנה נשמרה – שלחו לו את הקישור. הוא יצטרף כשייכנס לאפליקציה');
     openMembersModal(projectId);
   });
   m.addEventListener('click', async e => {
